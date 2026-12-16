@@ -38,4 +38,5 @@ lawyer, Kiko's foam rain, Fino's relaxed homeowner).
 committed `entry.png` (1024x1024 JPEG bytes, 250,119 bytes, under
 the 1 MiB cap) into `MAKEFUN_OUTPUT_DIR` (or its own directory),
 then verifies the copy: identical sha256, size within the cap, and
-1024x1024 dimensions read from the JPEG SOF marker with `struct`.
+1024x1024 dimensions read from the JPEG SOF marker (or the PNG IHDR
+chunk) with `struct`.
