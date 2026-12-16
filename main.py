@@ -4,9 +4,10 @@ The grader runs this program with no network. It copies the committed
 picture (entry.png, stored beside this file) into the directory named
 by MAKEFUN_OUTPUT_DIR — or, when that variable is unset, into this
 file's own directory — and then proves the copy is sound: identical
-digest, within the 1 MiB cap, and a 1024x1024 image. The picture is
-JPEG bytes (the gate accepts PNG or JPEG); its dimensions are read
-from the JPEG SOF marker with the standard library only.
+digest, within the 1 MiB cap, and a whole 1024x1024 picture. The
+picture is JPEG bytes (the gate accepts PNG or JPEG); its dimensions
+are read from the JPEG SOF marker, or the PNG IHDR chunk, with the
+standard library only.
 """
 
 import hashlib
@@ -53,6 +54,22 @@ def jpeg_dimensions(path):
     return None
 
 
+def png_dimensions(path):
+    with open(path, "rb") as stream:
+        data = stream.read(33)
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
+        return None
+    if data[12:16] != b"IHDR":
+        return None
+    width, height = struct.unpack(">II", data[16:24])
+    return (width, height)
+
+
+def picture_dimensions(path):
+    """Dimensions of a whole JPEG or PNG picture, else None."""
+    return jpeg_dimensions(path) or png_dimensions(path)
+
+
 def run():
     target_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or BASE
     os.makedirs(target_dir, exist_ok=True)
@@ -65,8 +82,8 @@ def run():
     if os.path.getsize(target) > BYTE_CAP:
         print("picture exceeds the 1 MiB cap", file=sys.stderr)
         return 1
-    if jpeg_dimensions(target) != EXPECTED:
-        print("picture is not a whole 1024x1024 JPEG", file=sys.stderr)
+    if picture_dimensions(target) != EXPECTED:
+        print("picture is not a whole 1024x1024 picture", file=sys.stderr)
         return 1
     return 0
 
